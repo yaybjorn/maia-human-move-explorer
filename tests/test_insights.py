@@ -18,6 +18,11 @@ def test_private_reporting_checks_current_role_and_no_store(monkeypatch, tmp_pat
         return {"authenticated": True, "user": {"roles": ["superadmin"]}}
 
     monkeypatch.setattr(main, "studio_authenticated_read", authorized)
+    page = client.get("/studio/api/insights-page")
+    assert page.status_code == 200
+    assert page.headers["cache-control"] == "no-store"
+    assert "Sales &amp; reviews" in client.get("/studio").text
+    assert 'href="/studio/api/insights-page"' in client.get("/studio").text
     response = client.get("/studio/api/insights")
     assert response.status_code == 200
     assert response.headers["cache-control"] == "no-store"
@@ -27,12 +32,14 @@ def test_private_reporting_checks_current_role_and_no_store(monkeypatch, tmp_pat
         return {"authenticated": True, "user": {"roles": ["viewer"]}}
 
     monkeypatch.setattr(main, "studio_authenticated_read", viewer)
+    assert client.get("/studio/api/insights-page").status_code == 403
     assert client.get("/studio/api/insights").status_code == 403
 
     async def anonymous(_request, _path):
         return {"authenticated": False}
 
     monkeypatch.setattr(main, "studio_authenticated_read", anonymous)
+    assert client.get("/studio/api/insights-page").status_code == 403
     assert client.get("/studio/api/insights").status_code == 403
     assert client.post("/studio/api/insights").status_code == 405
 
