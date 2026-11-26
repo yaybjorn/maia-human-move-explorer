@@ -21,6 +21,10 @@ try {
   else if(!s.appleSales.data.courses.length) courses.append(node('p','No recorded Apple course purchases.'));
   else for(const c of s.appleSales.data.courses){const row=node('div',null,'course-row');row.append(node('span',c.course),node('strong',String(c.units)));courses.append(row);}
   if(a!==null) courses.append(node('p',`Excluded Apple transactions: ${s.appleSales.data.zeroPriceExcluded} zero-price, ${s.appleSales.data.unknownPriceExcluded} price unavailable.`,'note'));
+  const androidCourses=document.querySelector('#android-courses');
+  if(b===null) androidCourses.append(node('p','Android course details unavailable.'));
+  else if(!s.androidSales.data.courses.length) androidCourses.append(node('p','No recorded Android course purchases.'));
+  else for(const c of s.androidSales.data.courses){const row=node('div',null,'course-row');row.append(node('span',c.course),node('strong',String(c.units)));androidCourses.append(row);}
   const all=[...(s.appleReviews?.ok?s.appleReviews.data:[]),...(s.androidReviews?.ok?s.androidReviews.data:[])].sort((a,b)=>String(b.date).localeCompare(String(a.date)));
   const summary=document.querySelector('#rating-summary');
   const counts=[5,4,3,2,1].map(stars=>all.filter(r=>Number(r.rating)===stars).length);

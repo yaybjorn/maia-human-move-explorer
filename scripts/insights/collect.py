@@ -91,6 +91,46 @@ def apple_sales():
     }
 
 
+def android_sales():
+    # Reuse the established two-way pagination and order validation. Capture
+    # only validated product totals; raw order identities never leave the page.
+    original = play_sales.count_snapshot
+    groups = {}
+
+    def capture(data, today):
+        count = original(data, today)
+        if "pages" in data:
+            for page in data["pages"]:
+                for row in page["rows"]:
+                    title, product, _ = row["product"].splitlines()
+                    status = row["status"].strip().split("\n")[-1].strip()
+                    if (
+                        product.startswith(play_sales.PREFIX)
+                        and not title.startswith("Test:")
+                        and status == "Processed"
+                    ):
+                        if not title or len(title) > 200:
+                            raise ValueError("invalid course name")
+                        key = (product, title)
+                        groups[key] = groups.get(key, 0) + 1
+        return count
+
+    play_sales.count_snapshot = capture
+    try:
+        count, checked = play_sales.snapshot()
+    finally:
+        play_sales.count_snapshot = original
+    if sum(groups.values()) != count:
+        raise ValueError("course count mismatch")
+    return {
+        "units": count,
+        "checkedAt": checked.isoformat(),
+        "courses": [
+            {"course": title, "units": units} for (_, title), units in sorted(groups.items())
+        ],
+    }
+
+
 def write_private(path, value):
     fd, tmp = tempfile.mkstemp(dir=path.parent, prefix=".snapshot-")
     try:
@@ -139,10 +179,6 @@ def main():
 
     collect("androidReviews", play_reviews)
     collect("appleSales", apple_sales)
-
-    def android_sales():
-        count, checked = play_sales.snapshot()
-        return {"units": count, "checkedAt": checked.isoformat()}
 
     collect("androidSales", android_sales)
     write_private(STATE / "snapshot.json", result)
