@@ -12,12 +12,16 @@ SNAPSHOT = Path(
 )
 
 
-async def read_insights(request, authenticate):
+async def require_reporting_access(request, authenticate):
     session = await authenticate(request, "session")
     if not session.get("authenticated") or "superadmin" not in (session.get("user") or {}).get(
         "roles", []
     ):
         raise HTTPException(403, "Reporting access required")
+
+
+async def read_insights(request, authenticate):
+    await require_reporting_access(request, authenticate)
     try:
         if SNAPSHOT.stat().st_size > 5_000_000:
             raise ValueError("oversized snapshot")

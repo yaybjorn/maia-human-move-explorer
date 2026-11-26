@@ -34,7 +34,7 @@ from .engine import engine
 from .hint_learning import recover_stages, stage_save
 from .hint_studio import dispatch as dispatch_hint_studio
 from .hint_studio import review_db
-from .insights import read_insights
+from .insights import read_insights, require_reporting_access
 from .pgn_trainer import kilkenny
 from .portsmouth import portsmouth
 from .repertoire_check import check_repertoire, writing_sources
@@ -286,6 +286,11 @@ def studio_path_allowed(path: str, method: str) -> bool:
 
 @app.api_route("/studio/api/{path:path}", methods=["GET", "POST", "PUT", "DELETE"])
 async def studio_api_proxy(path: str, request: FastAPIRequest):
+    if path == "insights-page":
+        if request.method != "GET":
+            raise HTTPException(405, "Method not allowed")
+        await require_reporting_access(request, studio_authenticated_read)
+        return insights_index()
     if path == "insights":
         if request.method != "GET":
             raise HTTPException(405, "Method not allowed")
