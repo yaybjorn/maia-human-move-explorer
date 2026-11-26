@@ -30,7 +30,7 @@ try {
   const all=[...(s.appleReviews?.data?s.appleReviews.data:[]),...(s.androidReviews?.data?s.androidReviews.data:[])].sort((a,b)=>String(b.date).localeCompare(String(a.date)));
   const summary=document.querySelector('#rating-summary');
   summary.hidden=!s.appleReviews?.data&&!s.androidReviews?.data;
-  for(const name of ['appleReviews','androidReviews']) { const dates=(s[name]?.data||[]).map(r=>r.date).filter(d=>d&&!Number.isNaN(Date.parse(d))).sort(); const label=name==='appleReviews'?'Apple':'Android'; document.querySelector('#coverage').append(node('p',`${label} review dates in retained records: ${dates.length ? time(dates[0])+' – '+time(dates[dates.length-1]) : 'unknown'}. Archive start and earlier coverage are unknown.`,'note')); }
+  for(const name of ['appleReviews','androidReviews']) { const dates=(s[name]?.data||[]).map(r=>r.date).filter(d=>d&&!Number.isNaN(Date.parse(d))).sort(); const label=name==='appleReviews'?'Apple':'Android'; document.querySelector('#coverage').append(node('p',`${label} review dates in retained records: ${dates.length ? time(dates[0])+' – '+time(dates[dates.length-1]) : 'unknown'}. Archive collection start: ${s[name]?.archiveStartedAt ? time(s[name].archiveStartedAt) : 'unknown'}; earlier historical coverage is unknown.`,'note')); }
   const counts=[5,4,3,2,1].map(stars=>all.filter(r=>Number(r.rating)===stars).length);
   const max=Math.max(1,...counts);
   counts.forEach((count,index)=>{const row=node('div',null,'rating-row');const bar=node('span',null,'rating-track');const fill=node('span',null,'rating-fill');fill.style.width=`${count/max*100}%`;bar.append(fill);row.append(node('span',`${5-index} ★`),bar,node('span',String(count)));summary.append(row);});

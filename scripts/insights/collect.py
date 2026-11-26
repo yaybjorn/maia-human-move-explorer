@@ -162,20 +162,33 @@ def main():
             result["sources"][name] = {"ok": True, "checkedAt": now, "lastAttemptAt": now, "data": fn()}
         except Exception:  # noqa: BLE001 — preserve independent source failures without leaking upstream payloads
             old = previous.get(name, {})
-            retained = {k: old[k] for k in ("data", "checkedAt") if k in old}
+            retained = {k: old[k] for k in ("data", "checkedAt", "archiveStartedAt") if k in old}
             result["sources"][name] = {**retained, "ok": False, "lastAttemptAt": now}
+
+    def note_archive_start(name, path):
+        metadata_path = STATE / "archive-metadata.json"
+        metadata = json.loads(metadata_path.read_text()) if metadata_path.exists() else {}
+        if name not in metadata:
+            metadata[name] = None if path.exists() else now
+            write_private(metadata_path, metadata)
+        return metadata[name]
 
     def archived_apple_reviews():
         path = STATE / "apple-reviews.json"
+        started = note_archive_start("appleReviews", path)
         saved = json.loads(path.read_text()) if path.exists() else {}
         for review in apple_reviews():
             saved[review["id"]] = review
         write_private(path, saved)
-        return list(saved.values())
+        return list(saved.values()), started
 
     collect("appleReviews", archived_apple_reviews)
+    if result["sources"]["appleReviews"]["ok"]:
+        data, started = result["sources"]["appleReviews"]["data"]
+        result["sources"]["appleReviews"].update(data=data, archiveStartedAt=started)
 
     def play_reviews():
+        started = note_archive_start("androidReviews", archive_path)
         monitor = module(WORKSPACE / "data/gingergm-android-reviews/monitor.py")
         for r in monitor.fetch_reviews(monitor.access_token()):
             seconds = int(r["updated"].get("seconds", 0))
@@ -190,9 +203,12 @@ def main():
                 "territory": "",
             }
         write_private(archive_path, archive)
-        return list(archive.values())
+        return list(archive.values()), started
 
     collect("androidReviews", play_reviews)
+    if result["sources"]["androidReviews"]["ok"]:
+        data, started = result["sources"]["androidReviews"]["data"]
+        result["sources"]["androidReviews"].update(data=data, archiveStartedAt=started)
     collect("appleSales", apple_sales)
 
     collect("androidSales", android_sales)

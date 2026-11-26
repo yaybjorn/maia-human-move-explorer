@@ -77,6 +77,8 @@ def test_failed_source_retains_last_success_and_apple_archive_deduplicates(monke
     collector.main()
     first = json.loads((tmp_path / "snapshot.json").read_text())
     assert first["sources"]["appleReviews"]["data"] == [{"id": "same", "text": "updated"}]
+    assert first["sources"]["appleReviews"]["archiveStartedAt"]
+    assert first["sources"]["androidReviews"]["archiveStartedAt"]
 
     def fail():
         raise ValueError("upstream unavailable")
