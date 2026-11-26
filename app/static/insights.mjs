@@ -27,6 +27,7 @@ try {
   else for(const c of s.androidSales.data.courses){const row=node('div',null,'course-row');row.append(node('span',c.course),node('strong',String(c.units)));androidCourses.append(row);}
   const all=[...(s.appleReviews?.ok?s.appleReviews.data:[]),...(s.androidReviews?.ok?s.androidReviews.data:[])].sort((a,b)=>String(b.date).localeCompare(String(a.date)));
   const summary=document.querySelector('#rating-summary');
+  summary.hidden=!s.appleReviews?.ok&&!s.androidReviews?.ok;
   const counts=[5,4,3,2,1].map(stars=>all.filter(r=>Number(r.rating)===stars).length);
   const max=Math.max(1,...counts);
   counts.forEach((count,index)=>{const row=node('div',null,'rating-row');const bar=node('span',null,'rating-track');const fill=node('span',null,'rating-fill');fill.style.width=`${count/max*100}%`;bar.append(fill);row.append(node('span',`${5-index} ★`),bar,node('span',String(count)));summary.append(row);});
