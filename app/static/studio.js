@@ -1664,7 +1664,7 @@ $("login-form").addEventListener("submit",async event=>{event.preventDefault();c
 $("logout").addEventListener("click",async()=>{try{await api.logout()}finally{editorEngine.cancel();stopEditorMaia();state.editorEngineEnabled=false;state.document=null;state.savedSnapshot="";showLogin()}});
 function setAccountMenu(open){$("account-menu").hidden=!open;$("account-button").setAttribute("aria-expanded",String(open));if(open)$("logout").focus()}
 $("account-button").addEventListener("click",()=>setAccountMenu($("account-menu").hidden));
-document.querySelectorAll(".nav-item").forEach(item=>item.addEventListener("click",()=>switchView(item.dataset.view)));
+document.querySelectorAll(".nav-item[data-view]").forEach(item=>item.addEventListener("click",()=>switchView(item.dataset.view)));
 $("load-more-user-games").addEventListener("click",()=>loadUserGames({append:true}));
 $("toggle-sidebar").addEventListener("click",()=>setSidebarCollapsed(!state.sidebarCollapsed));
 document.querySelectorAll("[data-jump-editor]").forEach(button=>button.addEventListener("click",()=>switchView("editor")));

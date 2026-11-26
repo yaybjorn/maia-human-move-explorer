@@ -11,6 +11,7 @@ const node = (tag, text, cls) => { const n=document.createElement(tag); if(text 
 const time = value => { if(!value) return 'time unavailable'; const d=new Date(value); return Number.isNaN(+d) ? 'time unavailable' : d.toLocaleString(); };
 const sourceText = s => !s?.data ? 'Unavailable' : `${time(s.checkedAt)}${!s.ok?' · last attempt failed; retained data':Date.now()-Date.parse(s.checkedAt)>48*3600*1000?' · stale':''}`;
 const current = s => s?.ok && s.checkedAt && Number.isFinite(Date.parse(s.checkedAt)) && Date.now()-Date.parse(s.checkedAt)<=48*3600*1000;
+const courseTitle = value => value === 'com.gingergm.openingdrill.portsmouth.gambit.import.r115' ? 'Portsmouth Gambit' : value;
 const metric = (label, value, source) => { const card=node('div',null,'metric'); card.append(node('span',label),node('strong',value),node('small',source)); return card; };
 try {
   const response=await fetch('/studio/api/insights',{credentials:'same-origin',cache:'no-store'});
@@ -21,7 +22,7 @@ try {
   sales.append(metric('Combined recorded units',a===null||b===null||!current(s.appleSales)||!current(s.androidSales)?'Unavailable':String(a+b),'Available only when both sources are current'),metric('Apple',a===null?'Unavailable':String(a),sourceText(s.appleSales)),metric('Android',b===null?'Unavailable':String(b),sourceText(s.androidSales)));
   if(a===null) courses.append(node('p','Apple course details unavailable.'));
   else if(!s.appleSales.data.courses.length) courses.append(node('p','No recorded Apple course purchases.'));
-  else for(const c of s.appleSales.data.courses){const row=node('div',null,'course-row');row.append(node('span',c.course),node('strong',String(c.units)));courses.append(row);}
+  else for(const c of s.appleSales.data.courses){const row=node('div',null,'course-row');row.append(node('span',courseTitle(c.course)),node('strong',String(c.units)));courses.append(row);}
   if(a!==null) courses.append(node('p',`Excluded Apple transactions: ${s.appleSales.data.zeroPriceExcluded} zero-price, ${s.appleSales.data.unknownPriceExcluded} price unavailable.`,'note'));
   const androidCourses=document.querySelector('#android-courses');
   if(b===null) androidCourses.append(node('p','Android course details unavailable.'));
