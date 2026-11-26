@@ -147,6 +147,11 @@ def write_private(path, value):
 def main():
     STATE.mkdir(mode=0o700, parents=True, exist_ok=True)
     os.chmod(STATE, 0o700)
+    snapshot_path = STATE / "snapshot.json"
+    try:
+        previous = json.loads(snapshot_path.read_text()).get("sources", {})
+    except (OSError, ValueError, AttributeError):
+        previous = {}
     archive_path = STATE / "play-reviews.json"
     archive = json.loads(archive_path.read_text()) if archive_path.exists() else {}
     now = dt.datetime.now(dt.UTC).isoformat()
@@ -154,11 +159,21 @@ def main():
 
     def collect(name, fn):
         try:
-            result["sources"][name] = {"ok": True, "checkedAt": now, "data": fn()}
+            result["sources"][name] = {"ok": True, "checkedAt": now, "lastAttemptAt": now, "data": fn()}
         except Exception:  # noqa: BLE001 — preserve independent source failures without leaking upstream payloads
-            result["sources"][name] = {"ok": False, "checkedAt": now}
+            old = previous.get(name, {})
+            retained = {k: old[k] for k in ("data", "checkedAt") if k in old}
+            result["sources"][name] = {**retained, "ok": False, "lastAttemptAt": now}
 
-    collect("appleReviews", apple_reviews)
+    def archived_apple_reviews():
+        path = STATE / "apple-reviews.json"
+        saved = json.loads(path.read_text()) if path.exists() else {}
+        for review in apple_reviews():
+            saved[review["id"]] = review
+        write_private(path, saved)
+        return list(saved.values())
+
+    collect("appleReviews", archived_apple_reviews)
 
     def play_reviews():
         monitor = module(WORKSPACE / "data/gingergm-android-reviews/monitor.py")
@@ -181,7 +196,7 @@ def main():
     collect("appleSales", apple_sales)
 
     collect("androidSales", android_sales)
-    write_private(STATE / "snapshot.json", result)
+    write_private(snapshot_path, result)
     print(json.dumps({key: value["ok"] for key, value in result["sources"].items()}))
 
 

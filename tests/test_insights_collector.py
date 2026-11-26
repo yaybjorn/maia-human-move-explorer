@@ -60,3 +60,36 @@ def test_android_course_totals_use_validated_snapshot(monkeypatch):
     actual = collector.android_sales()
     assert actual["units"] == 1
     assert actual["courses"] == [{"course": "Kilkenny", "units": 1}]
+
+
+def test_failed_source_retains_last_success_and_apple_archive_deduplicates(monkeypatch, tmp_path):
+    import json
+    import types
+
+    monkeypatch.setattr(collector, "STATE", tmp_path)
+    review = {"id": "same", "text": "first"}
+    monkeypatch.setattr(collector, "apple_reviews", lambda: [review, {**review, "text": "updated"}])
+    monkeypatch.setattr(collector, "apple_sales", lambda: {"courses": []})
+    monkeypatch.setattr(collector, "android_sales", lambda: {"units": 2})
+    monkeypatch.setattr(collector, "module", lambda _: types.SimpleNamespace(
+        access_token=lambda: None, fetch_reviews=lambda _: []
+    ))
+    collector.main()
+    first = json.loads((tmp_path / "snapshot.json").read_text())
+    assert first["sources"]["appleReviews"]["data"] == [{"id": "same", "text": "updated"}]
+
+    def fail():
+        raise ValueError("upstream unavailable")
+
+    monkeypatch.setattr(collector, "apple_reviews", fail)
+    collector.main()
+    failed = json.loads((tmp_path / "snapshot.json").read_text())["sources"]["appleReviews"]
+    assert not failed["ok"]
+    assert failed["data"] == first["sources"]["appleReviews"]["data"]
+    assert failed["checkedAt"] == first["sources"]["appleReviews"]["checkedAt"]
+    assert "lastAttemptAt" in failed
+
+    monkeypatch.setattr(collector, "apple_reviews", lambda: [{"id": "new", "text": "new"}])
+    collector.main()
+    recovered = json.loads((tmp_path / "snapshot.json").read_text())["sources"]["appleReviews"]
+    assert {row["id"] for row in recovered["data"]} == {"same", "new"}
