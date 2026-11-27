@@ -32,16 +32,20 @@ def test_private_reporting_checks_current_role_and_no_store(monkeypatch, tmp_pat
         return {"authenticated": True, "user": {"roles": ["viewer"]}}
 
     monkeypatch.setattr(main, "studio_authenticated_read", viewer)
-    assert client.get("/studio/api/insights-page").status_code == 403
+    assert client.get("/studio/api/insights-page").status_code == 200
     assert client.get("/studio/api/insights").status_code == 403
 
     async def anonymous(_request, _path):
         return {"authenticated": False}
 
     monkeypatch.setattr(main, "studio_authenticated_read", anonymous)
-    assert client.get("/studio/api/insights-page").status_code == 403
+    page = client.get("/studio/api/insights-page")
+    assert page.status_code == 200
+    assert page.headers["cache-control"] == "no-store"
+    assert "Loading insights" in page.text
     assert client.get("/studio/api/insights").status_code == 403
     assert client.post("/studio/api/insights").status_code == 405
+    assert client.post("/studio/api/insights-page").status_code == 405
 
 
 def test_missing_and_invalid_snapshot_are_unavailable(monkeypatch, tmp_path):

@@ -34,7 +34,7 @@ from .engine import engine
 from .hint_learning import recover_stages, stage_save
 from .hint_studio import dispatch as dispatch_hint_studio
 from .hint_studio import review_db
-from .insights import read_insights, require_reporting_access
+from .insights import read_insights
 from .pgn_trainer import kilkenny
 from .portsmouth import portsmouth
 from .repertoire_check import check_repertoire, writing_sources
@@ -289,7 +289,9 @@ async def studio_api_proxy(path: str, request: FastAPIRequest):
     if path == "insights-page":
         if request.method != "GET":
             raise HTTPException(405, "Method not allowed")
-        await require_reporting_access(request, studio_authenticated_read)
+        # This data-free shell is also served at /insights. A Strict session
+        # cookie is omitted on cross-site navigation; its same-origin API
+        # request still enforces the reporting role before returning data.
         return insights_index()
     if path == "insights":
         if request.method != "GET":
